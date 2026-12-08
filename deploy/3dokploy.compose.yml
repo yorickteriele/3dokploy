@@ -1,0 +1,27 @@
+# 3Dokploy for the personal Dokploy: the GitHub Compose service "3dokploy", which Dokploy builds from
+# the `deploy` branch of this fork on every push. Traefik sends 3dokploy.yorickteriele.nl here.
+# Environment (set in Dokploy): DOKPLOY_API_KEY (Dokploy key "3dokploy"), BASIC_AUTH (user:password).
+services:
+  3dokploy-web:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: 3dokploy-web:latest
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      # Dokploy itself, over dokploy-network.
+      DOKPLOY_URL: http://dokploy:3000
+      DOKPLOY_API_KEY: ${DOKPLOY_API_KEY:?set DOKPLOY_API_KEY in Dokploy}
+      BASIC_AUTH: ${BASIC_AUTH:?set BASIC_AUTH in Dokploy}
+    networks: [dokploy-network]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.3dokploy-prod.rule=Host(`3dokploy.yorickteriele.nl`)"
+      - "traefik.http.routers.3dokploy-prod.entrypoints=websecure"
+      - "traefik.http.routers.3dokploy-prod.tls.certresolver=letsencrypt"
+      - "traefik.http.services.3dokploy-prod.loadbalancer.server.port=3000"
+
+networks:
+  dokploy-network:
+    external: true
